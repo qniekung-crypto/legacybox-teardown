@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Legacybox — Lifecycle Teardown | Queenie Kung</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;0,800;1,400&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #faf6f0;
+    --surface: #ffffff;
+    --surface2: #f4ede3;
+    --surface3: #ecdfd0;
+    --border: rgba(30,58,92,.11);
+    --border2: rgba(30,58,92,.07);
+    --text: #1c1610;
+    --text2: #4a3d30;
+    --text3: #8a7a68;
+    --navy: #1e3a5c;
+    --navy2: #152a43;
+    --coral: #c84b38;
+    --coral-light: rgba(200,75,56,.10);
+    --amber: #b07828;
+    --amber-light: rgba(176,120,40,.10);
+    --green: #2a6b42;
+    --green-light: rgba(42,107,66,.10);
+    --warm: #c87d4a;
+    --warm-light: rgba(200,125,74,.10);
+    --r: 12px;
+    --r2: 8px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'DM Sans', system-ui, sans-serif; background: var(--bg); color: var(--text); font-size: 15px; line-height: 1.6; }
+
+  .topbar { background: var(--navy); padding: 14px 48px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 10; }
+  .topbar-brand { font-size: 13px; font-weight: 700; color: #fff; letter-spacing: .04em; }
+  .topbar-brand span { color: rgba(255,255,255,.45); font-weight: 400; }
+  .topbar-sub { font-size: 12px; color: rgba(255,255,255,.4); }
+
+  .hero { padding: 88px 48px 80px; text-align: center; background: radial-gradient(ellipse 80% 60% at 50% 0%, rgba(200,75,56,.06) 0%, transparent 70%); border-bottom: 1px solid var(--border); }
+  .tested-badge { display: inline-flex; align-items: center; gap: 7px; background: rgba(30,58,92,.08); border: 1px solid rgba(30,58,92,.2); border-radius: 20px; padding: 6px 14px; font-size: 11px; font-weight: 600; color: var(--navy); margin-bottom: 28px; letter-spacing: .01em; }
+  .tested-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--coral); animation: pulse 2s ease-in-out infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+
+  .hero h1 { font-family: 'Playfair Display', serif; font-size: 50px; font-weight: 700; letter-spacing: -.02em; line-height: 1.1; margin-bottom: 22px; max-width: 820px; margin-left: auto; margin-right: auto; }
+  .hero h1 em { font-style: italic; color: var(--coral); }
+  .hero h1 .strike { text-decoration: line-through; opacity: .38; }
+  .hero-sub { font-size: 17px; color: var(--text2); max-width: 580px; margin: 0 auto 38px; line-height: 1.65; }
+  .hero-pills { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; }
+  .hero-pill { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 6px 14px; font-size: 12px; color: var(--text2); }
+  .hero-pill-alert { background: rgba(200,75,56,.08); border: 1px solid rgba(200,75,56,.25); color: var(--coral); }
+  .hero-pill-warn { background: var(--amber-light); border: 1px solid rgba(176,120,40,.25); color: var(--amber); }
+
+  .wrap { max-width: 1060px; margin: 0 auto; padding: 0 48px; }
+  .section { padding: 72px 0; }
+  .section-eyebrow { font-size: 10px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--coral); margin-bottom: 10px; opacity: .85; }
+  .section-title { font-family: 'Playfair Display', serif; font-size: 32px; font-weight: 700; letter-spacing: -.015em; line-height: 1.15; margin-bottom: 10px; }
+  .section-sub { font-size: 15px; color: var(--text2); max-width: 600px; margin-bottom: 40px; line-height: 1.65; }
+  .divider { border: none; border-top: 1px solid var(--border); }
+
+  .stat-grid-4 { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 14px; margin-bottom: 32px; }
+  .stat-card { background: var(--surface2); border: 1px solid var(--border2); border-radius: var(--r2); padding: 18px; text-align: center; }
+  .stat-num { font-size: 30px; font-weight: 800; letter-spacing: -.02em; color: var(--navy); line-height: 1.1; margin-bottom: 4px; }
+  .stat-num-coral { color: var(--coral); }
+  .stat-num-amber { color: var(--amber); }
+  .stat-label { font-size: 11px; color: var(--text3); letter-spacing: .02em; line-height: 1.5; }
+
+  .panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); padding: 32px; }
+  .org-card { background: var(--surface2); border: 1px solid var(--border2); border-radius: var(--r2); padding: 13px 16px; display: flex; align-items: flex-start; gap: 12px; margin-bottom: 8px; }
+  .org-card:last-child { margin-bottom: 0; }
+  .org-title { font-size: 12px; font-weight: 700; color: var(--text); margin-bottom: 2px; }
+  .org-desc { font-size: 11px; color: var(--text2); line-height: 1.55; }
+  .org-flag { margin-left: auto; font-size: 9px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; padding: 3px 8px; border-radius: 10px; white-space: nowrap; flex-shrink: 0; }
+  .flag-navy { background: rgba(30,58,92,.10); color: var(--navy); border: 1px solid rgba(30,58,92,.25); }
+  .flag-amber { background: var(--amber-light); color: var(--amber); border: 1px solid rgba(176,120,40,.25); }
+  .flag-coral { background: var(--coral-light); color: var(--coral); border: 1px solid rgba(200,75,56,.25); }
+  .flag-green { background: var(--green-light); color: var(--green); border: 1px solid rgba(42,107,66,.25); }
+  .detail-label { font-size: 9px; font-weight: 700; letter-spacing: .13em; text-transform: uppercase; color: var(--text3); margin-bottom: 12px; }
+
+  .finding-card { border-radius: var(--r); padding: 26px; margin-bottom: 16px; }
+  .finding-card:last-child { margin-bottom: 0; }
+  .fc-coral { background: rgba(200,75,56,.05); border: 1px solid rgba(200,75,56,.2); }
+  .fc-amber { background: rgba(176,120,40,.05); border: 1px solid rgba(176,120,40,.18); }
+  .fc-navy { background: rgba(30,58,92,.04); border: 1px solid rgba(30,58,92,.13); }
+  .fc-green { background: rgba(42,107,66,.04); border: 1px solid rgba(42,107,66,.15); }
+  .finding-tag { display: inline-block; font-size: 9px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; padding: 3px 9px; border-radius: 10px; margin-bottom: 12px; }
+  .ft-coral { background: var(--coral-light); color: var(--coral); border: 1px solid rgba(200,75,56,.2); }
+  .ft-amber { background: var(--amber-light); color: var(--amber); border: 1px solid rgba(176,120,40,.2); }
+  .ft-navy { background: rgba(30,58,92,.10); color: var(--navy); border: 1px solid rgba(30,58,92,.2); }
+  .ft-green { background: var(--green-light); color: var(--green); border: 1px solid rgba(42,107,66,.2); }
+  .finding-title { font-size: 16px; font-weight: 700; margin-bottom: 10px; color: var(--text); }
+  .finding-body { font-size: 13px; color: var(--text2); line-height: 1.72; }
+  .finding-insight { font-size: 13px; color: var(--text2); line-height: 1.7; background: rgba(30,58,92,.04); border: 1px solid rgba(30,58,92,.1); border-radius: 8px; padding: 13px 16px; margin-top: 14px; }
+
+  /* Email anatomy */
+  .email-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 24px; }
+  .email-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); padding: 22px; }
+  .email-card-alert { border-color: rgba(200,75,56,.35); }
+  .email-day { font-size: 10px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--coral); margin-bottom: 4px; }
+  .email-subject { font-size: 15px; font-weight: 700; margin-bottom: 8px; line-height: 1.3; }
+  .email-meta { font-size: 11px; color: var(--text3); margin-bottom: 16px; }
+  .email-row { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 7px; }
+  .email-attr { font-size: 11px; color: var(--text3); }
+  .email-val { font-size: 12px; font-weight: 600; color: var(--text); }
+  .email-val-coral { color: var(--coral); }
+  .email-val-amber { color: var(--amber); }
+  .email-val-green { color: var(--green); }
+  .email-divider { border: none; border-top: 1px solid var(--border2); margin: 12px 0; }
+  .email-note { font-size: 11px; color: var(--text2); line-height: 1.55; }
+  .email-badge { display: inline-block; font-size: 9px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; padding: 3px 8px; border-radius: 10px; margin-bottom: 10px; }
+  .eb-coral { background: var(--coral-light); color: var(--coral); border: 1px solid rgba(200,75,56,.25); }
+  .eb-amber { background: var(--amber-light); color: var(--amber); border: 1px solid rgba(176,120,40,.25); }
+
+  /* Pop-up flow */
+  .popup-flow { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-bottom: 28px; }
+  .popup-step { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r2); padding: 16px; }
+  .popup-step-alert { border-color: rgba(200,75,56,.35); }
+  .popup-step-good { border-color: rgba(42,107,66,.3); }
+  .popup-num { font-size: 10px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--text3); margin-bottom: 6px; }
+  .popup-title { font-size: 12px; font-weight: 700; color: var(--text); margin-bottom: 5px; line-height: 1.3; }
+  .popup-desc { font-size: 11px; color: var(--text2); line-height: 1.5; }
+  .popup-flag { display: inline-block; font-size: 9px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; padding: 2px 7px; border-radius: 8px; margin-top: 8px; }
+  .pf-coral { background: var(--coral-light); color: var(--coral); }
+  .pf-green { background: var(--green-light); color: var(--green); }
+  .pf-amber { background: var(--amber-light); color: var(--amber); }
+
+  /* UTM decode */
+  .utm-block { background: var(--surface2); border: 1px solid var(--border2); border-radius: var(--r2); padding: 18px 20px; margin-bottom: 20px; }
+  .utm-label { font-size: 10px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--text3); margin-bottom: 10px; }
+  .utm-string { font-family: 'SF Mono', 'Fira Code', monospace; font-size: 11px; color: var(--text3); margin-bottom: 14px; word-break: break-all; line-height: 1.6; }
+  .utm-table { width: 100%; border-collapse: collapse; }
+  .utm-table td { padding: 5px 8px; font-size: 12px; border-bottom: 1px solid var(--border2); vertical-align: top; }
+  .utm-table tr:last-child td { border-bottom: none; }
+  .utm-table .utk { color: var(--text3); font-size: 11px; white-space: nowrap; width: 160px; }
+  .utm-table .utv { color: var(--text); font-weight: 600; font-family: 'SF Mono', 'Fira Code', monospace; font-size: 11px; }
+  .utm-table .uti { color: var(--text2); font-size: 11px; }
+
+  /* Priority list */
+  .priority-item { display: flex; align-items: flex-start; gap: 22px; padding: 26px 0; border-bottom: 1px solid var(--border); }
+  .priority-item:last-child { border-bottom: none; }
+  .priority-num { font-family: 'Playfair Display', serif; font-size: 30px; font-weight: 700; color: var(--coral); min-width: 36px; line-height: 1; padding-top: 2px; }
+  .priority-title { font-size: 15px; font-weight: 700; margin-bottom: 7px; }
+  .priority-desc { font-size: 13px; color: var(--text2); line-height: 1.68; }
+  .priority-meta { margin-left: auto; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; min-width: 96px; }
+  .priority-effort { font-size: 9px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; padding: 3px 9px; border-radius: 10px; white-space: nowrap; }
+  .pe-low { background: var(--green-light); color: var(--green); border: 1px solid rgba(42,107,66,.25); }
+  .pe-med { background: var(--amber-light); color: var(--amber); border: 1px solid rgba(176,120,40,.25); }
+  .pe-high { background: var(--coral-light); color: var(--coral); border: 1px solid rgba(200,75,56,.25); }
+  .priority-impact { font-size: 11px; color: var(--text3); text-align: right; }
+
+  /* Insight box */
+  .insight-box { background: var(--navy); color: #fff; border-radius: var(--r); padding: 36px; margin: 32px 0; }
+  .insight-box-label { font-size: 10px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: rgba(255,255,255,.5); margin-bottom: 12px; }
+  .insight-box-title { font-family: 'Playfair Display', serif; font-size: 23px; font-weight: 700; line-height: 1.28; margin-bottom: 12px; }
+  .insight-box-body { font-size: 14px; color: rgba(255,255,255,.65); line-height: 1.72; }
+
+  /* Compare */
+  .compare-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px; }
+  .compare-card { border-radius: var(--r2); padding: 16px 18px; }
+  .compare-label { font-size: 10px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; margin-bottom: 8px; }
+  .compare-text { font-size: 13px; line-height: 1.65; }
+
+  /* Author */
+  .author-strip { border-top: 1px solid var(--border); padding: 36px 48px; display: flex; align-items: center; justify-content: space-between; background: var(--surface); }
+  .author-name { font-size: 15px; font-weight: 700; margin-bottom: 3px; color: var(--navy); }
+  .author-title { font-size: 13px; color: var(--text3); }
+  .author-note { font-size: 12px; color: var(--text3); max-width: 440px; line-height: 1.6; text-align: right; }
+
+  @media (max-width: 768px) {
+    .topbar { padding: 12px 20px; }
+    .hero { padding: 60px 20px 56px; }
+    .hero h1 { font-size: 32px; }
+    .wrap { padding: 0 20px; }
+    .stat-grid-4 { grid-template-columns: 1fr 1fr; }
+    .email-grid-2 { grid-template-columns: 1fr; }
+    .popup-flow { grid-template-columns: 1fr 1fr; }
+    .compare-row { grid-template-columns: 1fr; }
+    .author-strip { flex-direction: column; gap: 16px; padding: 28px 20px; }
+    .author-note { text-align: left; }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <span class="topbar-brand">LEGACYBOX <span>· Lifecycle Teardown</span></span>
+  <span class="topbar-sub">Strategic Analysis · Queenie Kung · May 2026</span>
+</header>
+
+<section class="hero">
+  <div class="tested-badge">
+    <span class="tested-dot"></span>
+    Tested: Email opt-in pop-up flow · Welcome email (Day 1) · Flash sale email (Day 2) · UTM decode
+  </div>
+  <h1>The most emotionally resonant product in direct-mail commerce — and the welcome moment is <em>a coupon for a sale that already ended</em></h1>
+  <p class="hero-sub">Legacybox preserves irreplaceable family memories — tapes literally degrading in attics right now. The welcome email says "You've unlocked our BEST deal." No founding story. No customer memory. No heartstrings. Just 60% off, three days after the event it references already started.</p>
+  <div class="hero-pills">
+    <span class="hero-pill hero-pill-alert">"Early Access to Memorial Day" — sent May 28, Memorial Day was May 25</span>
+    <span class="hero-pill hero-pill-alert">SMS flow broken — replied YES, never received the discount code</span>
+    <span class="hero-pill hero-pill-alert">No TCPA opt-in terms visible before SMS consent</span>
+    <span class="hero-pill hero-pill-warn">60% off in Email 1 → flash sale Day 2 → discount training begins</span>
+    <span class="hero-pill hero-pill-warn">Welcome flow + broadcast campaign hit same user simultaneously</span>
+    <span class="hero-pill">© 2025 in footer — it's 2026 · "recieve" typo in SMS CTA</span>
+  </div>
+</section>
+
+<div class="wrap">
+
+<!-- ── Brand Opportunity ── -->
+<section class="section">
+  <p class="section-eyebrow">Core Thesis</p>
+  <h2 class="section-title">Legacybox is selling urgency when it should be selling loss</h2>
+  <p class="section-sub">The product has a built-in emotional engine that no competitor can replicate: the fear of losing irreplaceable memories, and the specific, named moment of getting them back. The lifecycle program doesn't touch it.</p>
+
+  <div class="insight-box">
+    <div class="insight-box-label">The Gap</div>
+    <div class="insight-box-title">"VHS tapes start degrading after 10 years. Every day you wait is a day these memories become harder to save." — buried on pop-up step 4. Not in the welcome email. Not in the subject line. Not in the hero.</div>
+    <div class="insight-box-body">That copy — pulled from the pop-up flow's value prop screen — is the entire lifecycle program in one sentence. It's on a sub-page that most users never reach because the video step before it creates drop-off. The welcome email subject line instead says: "You've unlocked our BEST deal." The emotional case for acting now is already written. It just lives in the wrong place.</div>
+  </div>
+
+  <div class="stat-grid-4" style="margin-top:32px;">
+    <div class="stat-card">
+      <div class="stat-num">1M+</div>
+      <div class="stat-label">Customers served — trust badge in email footer</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num stat-num-coral">0</div>
+      <div class="stat-label">Customer memory stories across both emails</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num stat-num-coral">3</div>
+      <div class="stat-label">Days late — "Early Access" to Memorial Day sent May 28, event started May 25</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num stat-num-amber">2</div>
+      <div class="stat-label">Emails in 24 hours — both discount-led, zero story-led</div>
+    </div>
+  </div>
+</section>
+
+<hr class="divider">
+
+<!-- ── Pop-up Flow ── -->
+<section class="section">
+  <p class="section-eyebrow">On-Site Pop-Up Flow</p>
+  <h2 class="section-title">Five screens to capture SMS consent — two broken, one non-compliant</h2>
+  <p class="section-sub">The pop-up capture sequence has smart structural instincts: urgency timer, upsell hook, progressive reward reveal. But execution gaps undercut every one of them.</p>
+
+  <div class="popup-flow">
+    <div class="popup-step popup-step-good">
+      <div class="popup-num">Screen 1</div>
+      <div class="popup-title">Reply "YES" in 2 minutes</div>
+      <div class="popup-desc">Countdown timer + SMS action prompt. Strong urgency mechanic — the 2-minute window creates real pressure to act.</div>
+      <span class="popup-flag pf-green">Good instinct</span>
+    </div>
+    <div class="popup-step popup-step-good">
+      <div class="popup-num">Screen 2</div>
+      <div class="popup-title">"Want a bigger discount?"</div>
+      <div class="popup-desc">Two-path choice: take current offer or earn more. The upsell hook to share phone number is smart — users self-select into a higher-value segment.</div>
+      <span class="popup-flag pf-green">Good instinct</span>
+    </div>
+    <div class="popup-step popup-step-alert">
+      <div class="popup-num">Screen 3</div>
+      <div class="popup-title">1-min video before reward</div>
+      <div class="popup-desc">Video + "Complete for a reward" framing. Video is cute but placed as a gate before the reward — creates drop-off at the highest-intent moment.</div>
+      <span class="popup-flag pf-coral">UX inversion</span>
+    </div>
+    <div class="popup-step">
+      <div class="popup-num">Screen 4</div>
+      <div class="popup-title">Long value prop copy</div>
+      <div class="popup-desc">Strong copy ("VHS tapes degrading after 10 years") but placed mid-flow after a video gate. This belongs in the welcome email, not hidden on pop-up step 4.</div>
+      <span class="popup-flag pf-amber">Wrong channel</span>
+    </div>
+    <div class="popup-step popup-step-alert">
+      <div class="popup-num">Screen 5</div>
+      <div class="popup-title">$5 off reward</div>
+      <div class="popup-desc">Good reward. But: "Claim my reward" → replied YES to SMS → never received the discount code. The SMS delivery is broken end-to-end.</div>
+      <span class="popup-flag pf-coral">Broken flow</span>
+    </div>
+  </div>
+
+  <div class="finding-card fc-coral">
+    <span class="finding-tag ft-coral">Compliance Risk · Fix Today</span>
+    <div class="finding-title">No TCPA opt-in disclosure visible before SMS consent</div>
+    <div class="finding-body">The pop-up flow asks users to reply "YES" to receive a discount code via SMS — and the "Want a Bigger Discount?" screen collects a phone number — with no visible TCPA-required language ("By texting YES, you agree to receive recurring automated marketing messages…"). TCPA violations carry $500–$1,500 per text in statutory damages, and the FCC's consent requirements are unambiguous: opt-in terms must be visible at the point of consent, not buried in a linked terms page. At Legacybox's acquisition volume, this is a material liability.</div>
+    <div class="finding-insight">The fix is a one-line copy addition beneath the phone number field: <em>"By submitting, you consent to receive recurring marketing texts from Legacybox at the number provided. Msg & data rates may apply. Reply STOP to cancel."</em> This is table stakes — every major e-commerce brand running SMS has this in place.</div>
+  </div>
+
+  <div class="finding-card fc-coral">
+    <span class="finding-tag ft-coral">Critical · Broken Flow</span>
+    <div class="finding-title">SMS promise not delivered — replied YES, never received the discount</div>
+    <div class="finding-body">The pop-up explicitly instructs users to "check your texts and reply YES within the next 2 minutes to secure your discount code." After completing the pop-up flow and replying YES to the SMS, no discount code arrived. The $5 off reward shown on screen 5 was never delivered via text. This is a broken conversion moment at the highest-intent touchpoint in the entire acquisition funnel — a user who completed all five pop-up steps and replied YES has demonstrated more purchase intent than any email recipient.</div>
+    <div class="finding-insight">Two failure modes to investigate: (1) the SMS trigger isn't firing on YES replies in Klaviyo/Postscript, or (2) the keyword automation exists but the sending number isn't provisioned for two-way SMS. Either way — any user who completed this flow in the last 30 days received a broken promise from the brand before making their first purchase.</div>
+  </div>
+
+  <div class="finding-card fc-amber">
+    <span class="finding-tag ft-amber">UX Gap</span>
+    <div class="finding-title">The reward reveal is buried behind a video gate — invert the flow</div>
+    <div class="finding-body">The current structure makes users watch a 1-minute video and read a value prop block before they see the reward they were promised. Drop-off happens before the payoff. The strongest conversion moment — seeing the $5 off confirmation — is at the end of a multi-step obstacle course.</div>
+    <div class="finding-insight">
+      <strong>Reorder the flow:</strong> Surface the reward first ("You earned $5 off — here's how to use it"), then offer the video as optional education. Users who are already converted will watch; users who just want the code get it immediately. Progressive disclosure works when it builds <em>toward</em> a reward, not as a requirement to receive one.
+    </div>
+  </div>
+
+  <div class="finding-card fc-amber">
+    <span class="finding-tag ft-amber">Readability Issue</span>
+    <div class="finding-title">Text blends into the Memorial Day background image on mobile</div>
+    <div class="finding-body">On mobile, the flag background image on screen 1 obscures "within the next 2 minutes / secure your discount code" — the most actionable copy in the entire pop-up. The urgency message is the conversion driver, and it's unreadable on the primary device where pop-ups are shown. A semi-transparent dark overlay behind the text block, or white text with a drop shadow, would fix this with a single CSS change.</div>
+  </div>
+</section>
+
+<hr class="divider">
+
+<!-- ── Email Teardown ── -->
+<section class="section">
+  <p class="section-eyebrow">Email Series</p>
+  <h2 class="section-title">Two emails in 24 hours — both discount-led, neither brand-building</h2>
+  <p class="section-sub">The welcome flow and a broadcast blast hit the same new user within a day of each other. Neither acknowledges who Legacybox is, what it stands for, or why the person in front of them should feel something before they buy.</p>
+
+  <div class="email-grid-2">
+    <div class="email-card email-card-alert">
+      <span class="email-badge eb-coral">Welcome Flow · Klaviyo</span>
+      <div class="email-day">Email 1 · Day 1 · May 28, 7:00 PM · Batch send</div>
+      <div class="email-subject">"You've unlocked our BEST deal"</div>
+      <div class="email-meta">From: help@legacybox.com · Campaign: PH | Welcome 1 (VVc7f5)</div>
+      <div class="email-row"><span class="email-attr">Hero</span><span class="email-val">Early Access to the Memorial Day Event — $9 Tape Transfers</span></div>
+      <div class="email-row"><span class="email-attr">Personalization</span><span class="email-val email-val-coral">None</span></div>
+      <div class="email-row"><span class="email-attr">Discount</span><span class="email-val">$9 tape transfers · 60%+ off</span></div>
+      <div class="email-row"><span class="email-attr">Brand story</span><span class="email-val email-val-coral">None</span></div>
+      <div class="email-row"><span class="email-attr">Customer testimonial</span><span class="email-val email-val-coral">None</span></div>
+      <div class="email-row"><span class="email-attr">Send type</span><span class="email-val email-val-coral">Batch — not triggered on sign-up</span></div>
+      <div class="email-divider"></div>
+      <div class="email-note">This is labeled "Welcome 1" in the campaign tag but reads as a promotional blast. The hook — "Early Access to the Memorial Day Event" — references an event that started May 25. This email arrived May 28. Three days isn't early access; it's the event already running. The VHS tape photo labeled "New York City 1997" is the most emotionally resonant image in the email — and there's no copy to match it.</div>
+    </div>
+
+    <div class="email-card email-card-alert">
+      <span class="email-badge eb-amber">Broadcast Campaign · Klaviyo</span>
+      <div class="email-day">Email 2 · Day 2 · May 29, 10:02 AM · Batch send</div>
+      <div class="email-subject">"DON'T WAIT. SHOP NOW!"</div>
+      <div class="email-meta">Campaign: 26LBEM0529_Big Box_Send 2 · utm_content=batchblast</div>
+      <div class="email-row"><span class="email-attr">Focus</span><span class="email-val">Big Box / most expensive SKU (Trunk)</span></div>
+      <div class="email-row"><span class="email-attr">Visual</span><span class="email-val email-val-coral">Lime green background — off-brand</span></div>
+      <div class="email-row"><span class="email-attr">Personalization</span><span class="email-val email-val-coral">None</span></div>
+      <div class="email-row"><span class="email-attr">Brand tone</span><span class="email-val email-val-coral">California beach aesthetic — not Legacybox</span></div>
+      <div class="email-row"><span class="email-attr">Suppression</span><span class="email-val email-val-coral">None — sent 15 hrs after welcome flow</span></div>
+      <div class="email-divider"></div>
+      <div class="email-note">"DON'T WAIT. SHOP NOW!" is pure urgency — no brand, no story, no product education. The lime green visual identity has no relationship to Legacybox's warm cream/navy brand system. The campaign targets the most expensive SKU (Trunk, 40 items) with no "most popular" or "best value" qualifier to justify the price. A new subscriber 24 hours in receives: warmth-free welcome email, immediately followed by a lime-green hard sell. The pattern is set: Legacybox = deals. Also carries the same © 2025 stale copyright as Email 1.</div>
+    </div>
+  </div>
+
+  <div class="finding-card fc-coral">
+    <span class="finding-tag ft-coral">Critical · Stale Trigger</span>
+    <div class="finding-title">"Early Access to Memorial Day" — sent 3 days after Memorial Day started</div>
+    <div class="finding-body">The welcome email hero reads "Early Access to The Memorial Day Event" with $9 tape transfers at 60% off. Memorial Day in the US was May 25, 2026. This email arrived May 28. The "Early Access" framing is factually wrong — the sale had been running for three days. This isn't a minor copy issue: the entire opening premise of the welcome email is a broken promise. A new subscriber who checks the site will see the same deal available to anyone, making the "you've unlocked our BEST deal" subject line feel like manufactured urgency at best, and deceptive at worst.</div>
+    <div class="finding-insight"><strong>Root cause:</strong> The welcome flow's hero content is likely tied to a promotional template that wasn't updated when the campaign cadence changed. In Klaviyo, this is an A/B content block or dynamic section that should rotate off when the sale event ends. A simple "sale active" boolean fed from the promotions calendar into Klaviyo would prevent stale content from going out on triggered flows — or a content review gate before any promotional event ends.</div>
+  </div>
+
+  <div class="finding-card fc-coral">
+    <span class="finding-tag ft-coral">Strategy Gap · Discount Training</span>
+    <div class="finding-title">60% off in Email 1, flash sale in Email 2 — customers learn to wait for deals</div>
+    <div class="finding-body">Legacybox's welcome sequence opens with a 60%-off offer and follows it the next day with another flash sale. This is the fastest way to train a customer base that full price is a mistake. A subscriber who converts on their first purchase at 60% off has no reason to ever pay full price — they know the deal is always coming. At scale, this compresses margin on every cohort that enters through the welcome flow during promotional periods, and makes non-promotional months harder to convert.</div>
+    <div class="finding-insight"><strong>The alternative:</strong> Lead with emotional conviction, not the discount. A welcome email that makes someone feel the urgency of their fading memories — specifically, theirs, not a generic family — doesn't need 60% off to convert. The discount then becomes a reward for acting, not the entire reason to act. This is the difference between a brand that owns its price point and one that trains customers to discount-hunt.</div>
+  </div>
+
+  <div class="finding-card fc-coral">
+    <span class="finding-tag ft-coral">Critical Gap</span>
+    <div class="finding-title">No brand story, no founding moment, no customer memory in any email</div>
+    <div class="finding-body">Legacybox has been digitizing family memories since 2009. In that time, 1 million+ customers have received back irreplaceable footage of parents who are now gone, children who are now grown, weddings that are now history. None of that is in the welcome email. The trust badges in the footer — "Trusted by 1,000,000+," "Professionally Digitized in the USA," "Informed at Every Step" — are buried below the fold after the discount section.</div>
+    <div class="finding-insight"><strong>What the welcome email should do instead:</strong> Open with a specific customer story — a real name, a real tape, a real moment recovered. <em>"Last month, Sarah in Ohio found footage of her father's voice she hadn't heard in 12 years. It was on a VHS she almost threw away."</em> That's the email that makes someone go upstairs and find their box. The discount is the last thing they need to see — after they've already decided they need this.</div>
+  </div>
+
+  <div class="finding-card fc-amber">
+    <span class="finding-tag ft-amber">Deliverability · Missed Opportunity</span>
+    <div class="finding-title">Welcome flow is batch-sent, not triggered on sign-up</div>
+    <div class="finding-body">The welcome email arrived at 7:00 PM on the day of sign-up — consistent with a batch send window, not a real-time trigger. In Klaviyo, a welcome flow fires immediately on list subscription by default. A batch send suggests either the flow is configured with a delay, or this email is actually a campaign blast tagged as Welcome 1 in the UTM. The highest-intent window for a new subscriber is within the first hour of sign-up — that's when the memory of finding the brand is fresh, before they get distracted by anything else.</div>
+  </div>
+
+  <div class="finding-card fc-amber">
+    <span class="finding-tag ft-amber">Production Issues</span>
+    <div class="finding-title">Typo + stale copyright in the footer of the welcome email</div>
+    <div class="finding-body">Two production errors in the same footer: (1) "Sign up for texts to <strong>recieve</strong> exclusive offers" — misspelled "receive." (2) "© 2025 Legacybox All Rights Reserved" — it's 2026. These are small signals, but in a category where trust is the entire product (customers are shipping irreplaceable originals to a third party), polish matters. A company that can't proofread the footer of its most-sent email creates doubt about whether they'll care for a 40-year-old VHS tape.</div>
+  </div>
+</section>
+
+<hr class="divider">
+
+<!-- ── Tech Stack ── -->
+<section class="section">
+  <p class="section-eyebrow">Tech Stack Intelligence</p>
+  <h2 class="section-title">Klaviyo on both channels — but the flows don't talk to each other</h2>
+  <p class="section-sub">UTM decoding reveals two separate Klaviyo sends hitting the same new user with no suppression logic between them. The welcome flow and the broadcast blast are running in parallel with no awareness of each other.</p>
+
+  <div class="utm-block">
+    <div class="utm-label">Welcome Email — UTM Decode</div>
+    <div class="utm-string">utm_source=Klaviyo &amp; utm_medium=email &amp; tw_campaign=PH | Welcome 1 (VVc7f5) &amp; utm_content=flow &amp; tw_source=klaviyo &amp; tw_medium=flow</div>
+    <table class="utm-table">
+      <tr><td class="utk">utm_content</td><td class="utv">flow</td><td class="uti">Klaviyo triggered flow — not a campaign blast</td></tr>
+      <tr><td class="utk">tw_campaign</td><td class="utv">PH | Welcome 1 (VVc7f5)</td><td class="uti">"PH" prefix likely = Post-Harvest or Purchase Hook; VVc7f5 is the flow variant ID</td></tr>
+      <tr><td class="utk">tw_medium</td><td class="utv">flow</td><td class="uti">Confirms this is a Klaviyo flow send, not a one-time campaign</td></tr>
+      <tr><td class="utk">tw_profile_id</td><td class="utv">01KSRQCCM3AGFAESEW3GCDJ93R</td><td class="uti">Klaviyo profile ID — user is in the system and identifiable</td></tr>
+    </table>
+  </div>
+
+  <div class="utm-block">
+    <div class="utm-label">Flash Sale Email — UTM Decode</div>
+    <div class="utm-string">utm_id=01KSTANQ8ES56GTAE2QTW2Z7TW &amp; tw_campaign=26LBEM0529_Big Box_Send 2 &amp; utm_content=batchblast &amp; tw_medium=campaign</div>
+    <table class="utm-table">
+      <tr><td class="utk">utm_content</td><td class="utv">batchblast</td><td class="uti">Confirms this is a broadcast campaign — not a flow</td></tr>
+      <tr><td class="utk">tw_campaign</td><td class="utv">26LBEM0529_Big Box_Send 2</td><td class="uti">Datecoded campaign: 26=2026, LB=Legacybox, EM=email, 0529=May 29; "Big Box Send 2" is the second send in a campaign series</td></tr>
+      <tr><td class="utk">tw_medium</td><td class="utv">campaign</td><td class="uti">Broadcast campaign — not triggered by user behavior</td></tr>
+    </table>
+  </div>
+
+  <div class="finding-card fc-navy">
+    <span class="finding-tag ft-navy">Platform Intelligence</span>
+    <div class="finding-title">Klaviyo supports flow-level suppression and global frequency caps — neither is in use</div>
+    <div class="finding-body">Klaviyo's flow settings allow a "smart sending" window that prevents users from receiving multiple emails within a defined period. At the campaign level, a suppression segment of "received Welcome 1 in the last X days" can be applied to any broadcast send. Neither appears to be in place: a user in the Welcome flow received a batchblast broadcast the very next day, with no suppression.</div>
+    <div class="finding-insight">
+      <strong>Klaviyo capabilities available but unused:</strong><br>
+      · <strong>Smart Sending:</strong> Prevents multiple emails within a configurable window (typically 16–24 hours)<br>
+      · <strong>Flow suppression filters:</strong> Exclude users currently in a welcome flow from broadcast campaigns<br>
+      · <strong>Conditional splits:</strong> Branch welcome flow based on whether user came from the SMS pop-up vs. email-only opt-in<br>
+      · <strong>Dynamic content blocks:</strong> Rotate hero content based on active promotional period — would prevent stale "Early Access" copy from going out after the event ends<br>
+      · <strong>Two-way SMS keywords:</strong> YES reply should auto-trigger a response flow — this is native Klaviyo SMS functionality that isn't firing
+    </div>
+  </div>
+</section>
+
+<hr class="divider">
+
+<!-- ── What Good Looks Like ── -->
+<section class="section">
+  <p class="section-eyebrow">The Alternative</p>
+  <h2 class="section-title">What a welcome email built around loss — not discount — looks like</h2>
+
+  <div class="compare-row">
+    <div class="compare-card" style="background: rgba(200,75,56,.05); border: 1px solid rgba(200,75,56,.2);">
+      <div class="compare-label" style="color: var(--coral);">Current — Email 1 subject + hero</div>
+      <div class="compare-text" style="color: var(--text2);">
+        <em>"You've unlocked our BEST deal"</em><br><br>
+        Hero: "Early Access to the Memorial Day Event — $9 Tape Transfers. Reg. $27.50. That's over 60% off!"<br><br>
+        Entire email is a promotional vehicle. No brand, no story, no emotional case.
+      </div>
+    </div>
+    <div class="compare-card" style="background: rgba(30,58,92,.04); border: 1px solid rgba(30,58,92,.15);">
+      <div class="compare-label" style="color: var(--navy);">Test This Instead</div>
+      <div class="compare-text" style="color: var(--text2);">
+        <em>"Somewhere in a box, there's a tape of someone you miss"</em><br><br>
+        Hero: A real customer story — name, city, what they recovered. Then: "Here's why we built Legacybox, and here's how it works." Discount as a P.S., not the point.<br><br>
+        Let them feel the reason before you give them the reason to buy now.
+      </div>
+    </div>
+  </div>
+
+  <div class="insight-box">
+    <div class="insight-box-label">The Structural Argument</div>
+    <div class="insight-box-title">Legacybox doesn't have a demand problem. It has a now problem.</div>
+    <div class="insight-box-body">Everyone who finds Legacybox already knows they have tapes to digitize. They've known for years. The reason they haven't done it isn't price — it's inertia. The welcome email should be attacking inertia, not confirming that 60% off is available. The emotional hook — "that tape is degrading right now, while you read this" — creates urgency that a discount code cannot. Price sensitivity comes after emotional conviction, not before it. A customer who feels the loss buys at full price and refers their siblings. A customer who only sees the deal waits for the next one.</div>
+  </div>
+</section>
+
+<hr class="divider">
+
+<!-- ── Website Analysis ── -->
+<section class="section">
+  <p class="section-eyebrow">Website Analysis</p>
+  <h2 class="section-title">A catalog, not a conversion funnel — 8 scrolls before reaching the strongest proof points</h2>
+  <p class="section-sub">The homepage is structured as a complete brand tour rather than a progressive decision path. The most compelling content — trust credentials, format specificity, differentiators — sits at the bottom. The least compelling content (discount hero, empty box imagery) is above the fold.</p>
+
+  <div class="finding-card fc-coral">
+    <span class="finding-tag ft-coral">Above the Fold · Multiple Issues</span>
+    <div class="finding-title">Two competing discount signals, one broken promo code, and a hero pop-up that defaults to the most expensive SKU</div>
+    <div class="finding-body">The top banner simultaneously shows "Get started with up to 68% off" in the center and "USE CODE: LGBOX" on the top right — with no explanation of what LGBOX unlocks. When applied at checkout, the code doesn't work. The hero image includes a floating "Limited Time Offer" pop-up that defaults to the 40-item Trunk ($399) — the most expensive option — with no "most popular" label or qualification. A visitor arriving from any channel faces three discount signals before they've read a single benefit. The banner text is too small to read on desktop and the LGBOX code doesn't appear on mobile at all.</div>
+    <div class="finding-insight"><strong>Three problems compounding:</strong> (1) A broken promo code erodes trust at the exact moment it should be building it. (2) Defaulting the hero offer to the highest-priced SKU without context ("most popular," "best value") optimizes for AOV at the expense of conversion. (3) Two discount messages with no hierarchy train visitors to comparison-shop the discount before they've decided to buy at all.</div>
+  </div>
+
+  <div class="finding-card fc-amber">
+    <span class="finding-tag ft-amber">Above the Fold · Missed Opportunity</span>
+    <div class="finding-title">"Featured in Forbes, TODAY, USA Today, Vogue" is below the fold — it's the strongest first-page trust signal Legacybox has</div>
+    <div class="finding-body">The press logos bar lives in section 2, below the hero. On desktop it's a static row; on mobile it's a moving carousel — inconsistent experiences across devices. This is the single most efficient trust signal on the page: Forbes and Vogue are immediately recognizable to Legacybox's core demographic (adults 45+). Moving it into the header or immediately below the hero — above the product grid — converts it from a below-fold credential into an above-fold trust anchor. The desktop version should match the mobile carousel to avoid the design inconsistency.</div>
+  </div>
+
+  <div class="finding-card fc-amber">
+    <span class="finding-tag ft-amber">Product Imagery · High Conversion Impact</span>
+    <div class="finding-title">Empty box exteriors as default images — the filled interior is the selling image, hidden behind hover/tap</div>
+    <div class="finding-body">All four product cards (Starter, Family, Closet, Trunk) default to a photo of the closed, empty Legacybox. The filled interior — showing actual tapes, reels, and photos packed in — only appears on desktop hover or mobile tap. This is backwards. The interior image is the one that makes the abstract product concrete: it shows a customer exactly what a "Family box with up to 10 tapes" looks like in practice. The empty box is a packaging photo, not a product benefit.</div>
+    <div class="finding-insight"><strong>Default to the filled interior.</strong> Make the exterior the secondary image in a carousel alongside sample output videos, before/after comparisons, and customer reviews tied to that specific box size. A customer deciding between Family and Closet needs to see what 10 vs. 20 items looks like — not compare two identical grey boxes.</div>
+  </div>
+
+  <div class="finding-card fc-amber">
+    <span class="finding-tag ft-amber">Homepage Structure</span>
+    <div class="finding-title">Social proof stats stranded in white space — 1M families, 10 years, 100M items preserved deserve a better home</div>
+    <div class="finding-body">The "Over 1 million families have trusted Legacybox" section — with its 10 Years, 5-Star Reviews, 100 Million preserved stats — occupies a full section of white space between the product grid and the "How It Works" section. These numbers are among the strongest conversion signals on the site, but they sit in isolation. The section immediately following is "It's simple and easy" (the 3-step process), which is better positioned before pricing, not after it.</div>
+    <div class="finding-insight">Integrate the social proof stats into the press carousel as a trust bar, or attach them as callouts to the product cards. A stat like "100 million tapes & photos preserved" lands harder next to a pricing decision than it does floating alone between sections.</div>
+  </div>
+
+  <div class="finding-card fc-amber">
+    <span class="finding-tag ft-amber">Navigation Gap</span>
+    <div class="finding-title">"Fill With Any Format" is the most practically useful page on the site — and it's not in the top nav</div>
+    <div class="finding-body">Section 7 of the homepage contains a format breakdown (Tapes, Photos, Reels, Audio, Discs) with sub-format lists and direct shop links — the only place on the site where a user who knows what they have (e.g., "I have 8mm reels") can navigate directly to the right product. It exists only as a homepage section, not as a nav item. The top nav offers "Shop Legacybox," "How It Works," and "Formats We Accept" — the third item links to a separate formats page but is deprioritized visually. A user entering via a Google search for "how to digitize VHS tapes" or "convert 8mm film" has no clear nav path to their specific format.</div>
+  </div>
+
+  <div class="finding-card fc-amber">
+    <span class="finding-tag ft-amber">Homepage Structure</span>
+    <div class="finding-title">DigiFactory and "What's the Legacybox Difference?" are conversion content buried 6–8 scrolls down</div>
+    <div class="finding-body">"America's First & Only DigiFactory™" — 110,000 sq ft facility, 100+ preservation specialists, world's largest collection of professional video decks — appears as a full-bleed section at scroll 6. "What's the Legacybox Difference?" (Professionally Digitized, Trusted by 1.5M, Barcode Tracking, Hand-digitized in the US) appears at scroll 8. These are the two sections that answer the most common objection in this category: <em>can I trust strangers with my irreplaceable originals?</em> They should appear before the pricing decision, not after it. Most visitors will never scroll this far.</div>
+    <div class="finding-insight">The DigiFactory section's headline — "America's First & Only DigiFactory™" — is a facility credential, not a customer benefit. Reframe it: <em>"Your tapes never leave a controlled environment."</em> Or: <em>"110,000 sq ft. 100+ specialists. Every item barcoded 12 times."</em> Those are reasons to trust, not just facts about a building.</div>
+  </div>
+
+  <div class="finding-card fc-coral">
+    <span class="finding-tag ft-coral">PDP Issues · Multiple</span>
+    <div class="finding-title">Product page: small type for an older demographic, duplicated sections, and a critical benefit left unexplained</div>
+    <div class="finding-body">The PDP at legacybox.com/products/legacybox-digitizing-kit has several compounding issues:
+      <br><br>
+      <strong>Font size:</strong> The text across the PDP — descriptions, storage options, feature callouts — is too small for comfortable reading on desktop and even smaller on mobile. Legacybox's core audience skews 45+ (they're the ones with VHS tapes in their attics). This is a straightforward accessibility gap that directly affects the demographic most likely to purchase.
+      <br><br>
+      <strong>Duplicated content:</strong> The 4-block feature grid (Professionally Digitized, Free Return Shipping, Barcode Tracking, Hand-digitized in the US) immediately below the product images repeats the same information already visible in the product description text and in the trust badges under the Add to Cart button. The Storage Options section (Thumb Drive, Cloud, Disc Set) at $39.99 each is already surfaced in the product description above — the module below provides no new information.
+      <br><br>
+      <strong>Unexplained value proposition:</strong> "30-Day FREE Digital Cloud Delivery" appears as a trust badge under the Add to Cart button but is never explained until 2+ scrolls below, when the Legacybox Cloud section finally appears. A new visitor has no idea what cloud delivery means — is it a streaming service? A download? Who hosts it? The badge does nothing without context, and the context is buried.
+      <br><br>
+      <strong>Sticky Add to Cart:</strong> The sticky bottom bar ("Legacybox · $359.98 · ADD TO CART") appears while users are still reading the product description, creating UI clutter before purchase intent has formed. The "So Easy, So Meaningful" section that appears mid-scroll is a direct repeat of the homepage "How It Works" section — identical photos, identical 3-step copy.</div>
+    <div class="finding-insight">The PDP should do one job: convert someone who has already decided they want to digitize their memories. The current page asks them to parse through 6+ sections of information they've already seen on the homepage before they reach the Add to Cart button. Every duplicate section is a scroll they don't need to make and a reason to second-guess the decision they'd already almost made.</div>
+  </div>
+
+  <div class="finding-card fc-coral">
+    <span class="finding-tag ft-coral">Technical · Critical</span>
+    <div class="finding-title">Mobile PageSpeed: Failed — site-hosted video with likely autoplay is a significant load penalty</div>
+    <div class="finding-body">PageSpeed Insights shows a failed mobile score for legacybox.com. The homepage hosts its explainer video natively on the site server rather than embedding from YouTube or Vimeo — a well-documented page speed anti-pattern. Native video files load as page assets, blocking render and increasing Time to Interactive. If the video autoplays (as observed), the performance hit begins before the user has seen a single product. Legacybox's core audience (45+) skews toward lower-bandwidth connections and older devices — the users most affected by slow load times are the most valuable customers.</div>
+    <div class="finding-insight"><strong>Two-part fix:</strong> (1) Replace the self-hosted video with a Vimeo or YouTube embed with facade loading (loads the player only on click — zero performance impact until the user interacts). (2) Run a full PageSpeed audit to identify the next-largest contributors — likely unoptimized image assets across the 8-section homepage. A mobile score improvement from failing to passing directly affects organic search ranking, paid acquisition quality scores, and conversion rates from mobile traffic.</div>
+  </div>
+
+  <div class="finding-card fc-navy">
+    <span class="finding-tag ft-navy">Opportunity</span>
+    <div class="finding-title">"How It Works" page is ~50% duplicate homepage content — it should be answering objections, not repeating benefits</div>
+    <div class="finding-body">A visitor who clicks "Learn More" from the hero is signaling they're not ready to buy yet — they need more conviction. The "How It Works" page they land on repeats the same 3-step process, the same DigiFactory section, and the same format types already on the homepage. It adds no new information. The questions a hesitant buyer actually needs answered — What happens to my originals while in transit? What's the turnaround time? What do I receive back and in what format? What if something is damaged? Can I track my box? — are not on this page in any meaningful depth.</div>
+    <div class="finding-insight">Rebuild "How It Works" as an objection-resolution page. Lead with the trust anxiety ("your originals are irreplaceable — here's exactly what happens to them from the moment you drop the box in the mail to the moment you get your digital files"). Use the barcode tracking story, the 110,000 sq ft facility, the 12x scan-count. That's new information. The 3-step process already lives on the homepage — it doesn't need its own page.</div>
+  </div>
+</section>
+
+<hr class="divider">
+
+<!-- ── Priorities ── -->
+<section class="section">
+  <p class="section-eyebrow">Priorities</p>
+  <h2 class="section-title">12 changes — one is legal, one is broken, the rest are strategic</h2>
+
+  <div class="priority-item" style="background: rgba(200,75,56,.04); border: 1px solid rgba(200,75,56,.2); border-radius: var(--r); padding: 20px; margin-bottom: 4px;">
+    <div class="priority-num" style="color: var(--coral);">!</div>
+    <div style="flex:1;">
+      <div class="priority-title" style="color: var(--coral);">Emergency: Add TCPA opt-in disclosure to the SMS pop-up — verify today</div>
+      <div class="priority-desc">The SMS consent flow collects phone numbers and asks users to reply YES without displaying required TCPA language at the point of consent. This is a legal compliance gap, not a UX preference. One sentence below the phone number field resolves it. Verify that legal has reviewed the current SMS consent flow and confirm whether existing subscribers were collected with compliant opt-in language.</div>
+    </div>
+    <div class="priority-meta">
+      <span class="priority-effort pe-low" style="background: var(--coral-light); color: var(--coral); border-color: rgba(200,75,56,.3);">Today</span>
+      <span class="priority-impact" style="color: var(--coral);">Legal exposure</span>
+    </div>
+  </div>
+
+  <div class="priority-item">
+    <div class="priority-num">2</div>
+    <div style="flex:1;">
+      <div class="priority-title">Fix the broken SMS delivery — users who replied YES received nothing</div>
+      <div class="priority-desc">The YES reply keyword automation in Klaviyo SMS isn't triggering. Any user who completed the pop-up flow and replied YES in the last 30+ days received a broken promise from the brand before their first purchase. Audit the SMS keyword flow, verify the sending number supports two-way messaging, and send a recovery message to all users who replied YES without receiving a code.</div>
+    </div>
+    <div class="priority-meta">
+      <span class="priority-effort pe-low">Low effort</span>
+      <span class="priority-impact">Trust + conversion</span>
+    </div>
+  </div>
+
+  <div class="priority-item">
+    <div class="priority-num">3</div>
+    <div style="flex:1;">
+      <div class="priority-title">Rebuild Welcome Email 1 around loss, not discount</div>
+      <div class="priority-desc">Replace the promotional hero with a specific customer story — name, city, what they recovered, how it felt. Move brand education (how it works, what we digitize, trust badges) into the email body. Push the discount offer to the bottom as a reason to act now, not a reason to open. This is the single highest-leverage program change: the welcome email is sent to every new subscriber, and its current version teaches customers that Legacybox = deals.</div>
+    </div>
+    <div class="priority-meta">
+      <span class="priority-effort pe-low">Low effort</span>
+      <span class="priority-impact">Highest LTV impact</span>
+    </div>
+  </div>
+
+  <div class="priority-item">
+    <div class="priority-num">4</div>
+    <div style="flex:1;">
+      <div class="priority-title">Gate broadcast campaigns from entering the welcome flow window</div>
+      <div class="priority-desc">Add a suppression segment in Klaviyo: users who have received a welcome flow email in the last 7 days should be excluded from broadcast sends. This prevents a new subscriber from receiving two promotional emails in 24 hours before they've had a chance to process even the first one. Frequency capping for new subscribers is table stakes for any program protecting LTV.</div>
+    </div>
+    <div class="priority-meta">
+      <span class="priority-effort pe-low">Low effort</span>
+      <span class="priority-impact">Deliverability + trust</span>
+    </div>
+  </div>
+
+  <div class="priority-item">
+    <div class="priority-num">5</div>
+    <div style="flex:1;">
+      <div class="priority-title">Add dynamic content gating to the welcome flow for active promotions</div>
+      <div class="priority-desc">The "Early Access to Memorial Day" hero arrived 3 days after the event started. In Klaviyo, a conditional content block tied to a sale_active boolean — updated via the Klaviyo API from the promotions calendar — would prevent stale event copy from going out on triggered flows. Alternatively, build a default hero that doesn't reference specific campaigns, and overlay promotional content only when it's actually valid.</div>
+    </div>
+    <div class="priority-meta">
+      <span class="priority-effort pe-med">Med effort</span>
+      <span class="priority-impact">Brand integrity</span>
+    </div>
+  </div>
+
+  <div class="priority-item">
+    <div class="priority-num">6</div>
+    <div style="flex:1;">
+      <div class="priority-title">Invert the pop-up flow — show the reward before the education</div>
+      <div class="priority-desc">Move the $5 off confirmation to step 2 (after the SMS collection). Then offer the video and value prop as optional next steps for users who want to learn more. Users who just want the code get it immediately; high-intent users who want to understand the product still can. The current flow creates drop-off at the video gate before users ever see the reward they were promised.</div>
+    </div>
+    <div class="priority-meta">
+      <span class="priority-effort pe-low">Low effort</span>
+      <span class="priority-impact">Pop-up conversion</span>
+    </div>
+  </div>
+
+  <div class="priority-item">
+    <div class="priority-num">7</div>
+    <div style="flex:1;">
+      <div class="priority-title">Switch Welcome 1 to a triggered send — not a batch</div>
+      <div class="priority-desc">Configure the Klaviyo welcome flow to fire immediately on list subscription, not on a batch schedule. The highest-intent window is within the first 60 minutes of sign-up — before the user has opened another tab, navigated away, or started comparison shopping. A triggered send at the moment of opt-in will outperform a 7pm batch send for the same email on every deliverability and conversion metric.</div>
+    </div>
+    <div class="priority-meta">
+      <span class="priority-effort pe-low">Low effort</span>
+      <span class="priority-impact">High impact</span>
+    </div>
+  </div>
+
+  <div class="priority-item">
+    <div class="priority-num">8</div>
+    <div style="flex:1;">
+      <div class="priority-title">Fix the footer: copyright year and the "recieve" typo</div>
+      <div class="priority-desc">Update "© 2025 Legacybox" to 2026 and fix "recieve" → "receive" in the SMS CTA. In a category where customers are shipping irreplaceable originals to a third party, trust is the entire product. Production errors in the most-sent email undermine the confidence that Legacybox will handle something that can't be replaced with the same care they bring to their copy.</div>
+    </div>
+    <div class="priority-meta">
+      <span class="priority-effort pe-low">Trivial</span>
+      <span class="priority-impact">Trust signal</span>
+    </div>
+  </div>
+
+  <div class="priority-item">
+    <div class="priority-num">9</div>
+    <div style="flex:1;">
+      <div class="priority-title">Fix the broken LGBOX promo code and consolidate banner to one discount message</div>
+      <div class="priority-desc">A promo code displayed in the site header that fails at checkout is an active trust destroyer — every user who tries it learns that Legacybox's offers aren't reliable. Audit whether LGBOX is expired, restricted, or misconfigured. Separately, consolidate to a single discount message: two simultaneous promotions ("68% off" + "USE CODE: LGBOX") with no hierarchy dilute both. Campaign-specific codes shouldn't appear in the global header for all traffic.</div>
+    </div>
+    <div class="priority-meta">
+      <span class="priority-effort pe-low">Low effort</span>
+      <span class="priority-impact">Trust + conversion</span>
+    </div>
+  </div>
+
+  <div class="priority-item">
+    <div class="priority-num">10</div>
+    <div style="flex:1;">
+      <div class="priority-title">Move "Featured In" above the fold — swap product card defaults to filled box interiors</div>
+      <div class="priority-desc">Two layout changes with outsized impact. First: pull the Forbes / TODAY / USA Today / Vogue bar above the product grid — it's the fastest trust signal on the page for a 45+ demographic. Second: make the filled interior the default product image across all box sizes. The empty exterior is packaging photography; the filled interior — tapes, reels, photos packed in — is the image that makes a pricing decision concrete. Currently requires hover or tap to see. The desktop version should also match mobile's moving carousel.</div>
+    </div>
+    <div class="priority-meta">
+      <span class="priority-effort pe-low">Low effort</span>
+      <span class="priority-impact">High conversion impact</span>
+    </div>
+  </div>
+
+  <div class="priority-item">
+    <div class="priority-num">11</div>
+    <div style="flex:1;">
+      <div class="priority-title">Replace self-hosted video with a facade-loaded embed — run a full PageSpeed audit</div>
+      <div class="priority-desc">The homepage video is hosted natively on the Legacybox server — a render-blocking load asset. Replace with a Vimeo or YouTube facade embed (player loads only on click, zero performance cost until interaction). Then audit the full page: unoptimized hero images across 8 sections are likely the next-largest contributors. A failed mobile PageSpeed score affects organic search ranking, paid quality scores, and conversion rates — the audience most impacted (45+, older devices, variable connections) is also the highest-value customer segment.</div>
+    </div>
+    <div class="priority-meta">
+      <span class="priority-effort pe-med">Med effort</span>
+      <span class="priority-impact">SEO + conversion</span>
+    </div>
+  </div>
+
+  <div class="priority-item" style="border-bottom:none;">
+    <div class="priority-num">12</div>
+    <div style="flex:1;">
+      <div class="priority-title">Rebuild "How It Works" as an objection-resolution page — not a homepage remix</div>
+      <div class="priority-desc">A visitor who clicks "Learn More" is signaling they need more conviction. The current page repeats ~50% of homepage content: same 3-step process, same DigiFactory section, same format types. Replace it with answers to the questions a hesitant buyer actually has: What happens to my originals in transit? What's the turnaround time? What if something is damaged? How does barcode tracking work? The 12x scan-count, the 110,000 sq ft facility chain-of-custody, the insurance process — that's the content that closes undecided buyers. The 3-step process they've already seen does not.</div>
+    </div>
+    <div class="priority-meta">
+      <span class="priority-effort pe-med">Med effort</span>
+      <span class="priority-impact">Objection close</span>
+    </div>
+  </div>
+
+</section>
+
+</div><!-- /wrap -->
+
+<footer class="author-strip">
+  <div>
+    <div class="author-name">Queenie Kung</div>
+    <div class="author-title">Lifecycle & Retention Marketing · 15+ years</div>
+  </div>
+  <div class="author-note">
+    Prepared as part of an application for the Head of Lifecycle Marketing role at Legacybox. Analysis based on direct product testing, email observation, and UTM decoding — no internal data was accessed.
+  </div>
+</footer>
+
+</body>
+</html>
